@@ -1,626 +1,1674 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Изометрическая комната подростка</title>
-    <style>
-        body {
-            margin: 0;
-            overflow: hidden;
-            font-family: Arial, sans-serif;
-        }
-        #canvas-container {
-            width: 100vw;
-            height: 100vh;
-        }
-        #controls {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            background: rgba(255, 255, 255, 0.9);
-            padding: 15px;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-        }
-        #controls h3 {
-            margin: 0 0 10px 0;
-            font-size: 16px;
-        }
-        .control-group {
-            margin-bottom: 10px;
-        }
-        .control-group label {
-            display: block;
-            margin-bottom: 5px;
-            font-size: 14px;
-            font-weight: bold;
-        }
-        .radio-group {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
-        .radio-group label {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            font-weight: normal;
-            cursor: pointer;
-        }
-        input[type="radio"] {
-            cursor: pointer;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Копилка на мечту — Сундук исполнения желаний</title>
+  <style>
+    :root {
+      --bg: #1B1F3B;
+      --bg-deep: #12152B;
+      --primary: #FFB020;
+      --primary-glow: rgba(255, 176, 32, 0.35);
+      --accent: #2EE6A8;
+      --accent-glow: rgba(46, 230, 168, 0.3);
+      --text: #F4F6FF;
+      --muted: #8E96BC;
+      --card: rgba(255, 255, 255, 0.06);
+      --card-border: rgba(255, 255, 255, 0.11);
+      --danger: #FF6B7A;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 20%, #262C52 0%, #0E1022 75%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* Мобильный корпус 420px со скруглением */
+    .phone {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      height: 94vh;
+      max-height: 860px;
+      min-height: 680px;
+      background: radial-gradient(circle at 50% 10%, rgba(255, 176, 32, 0.12), transparent 50%),
+                  linear-gradient(180deg, #1E2346 0%, var(--bg) 45%, var(--bg-deep) 100%);
+      border-radius: 38px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: box-shadow 0.5s ease;
+    }
+
+    .ambient-glow {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 42%, var(--primary-glow) 0%, transparent 58%);
+      opacity: 0.25;
+      transition: opacity 0.6s ease, background 0.6s ease;
+      z-index: 0;
+    }
+
+    .phone.completed-glow .ambient-glow {
+      background: radial-gradient(circle at 50% 42%, var(--accent-glow) 0%, transparent 62%);
+      opacity: 0.75;
+    }
+
+    #confettiCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    .header {
+      position: relative;
+      z-index: 5;
+      padding: 18px 20px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #FFC857, #FFB020);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 16px rgba(255, 176, 32, 0.35);
+      font-size: 18px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 16px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .content {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 18px 18px;
+      scrollbar-width: none;
+    }
+
+    .content::-webkit-scrollbar {
+      display: none;
+    }
+
+    .dream-selector {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+
+    .dream-selector::-webkit-scrollbar {
+      display: none;
+    }
+
+    .dream-tab {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .dream-tab.active {
+      background: rgba(255, 176, 32, 0.16);
+      border-color: rgba(255, 176, 32, 0.55);
+      color: var(--primary);
+    }
+
+    .dream-tab.add-tab {
+      border-style: dashed;
+      color: var(--accent);
+      border-color: rgba(46, 230, 168, 0.4);
+    }
+
+    .dream-info {
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .dream-name {
+      font-size: 20px;
+      font-weight: 800;
+      margin: 0 0 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .amount-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .current-amount {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--primary);
+      text-shadow: 0 0 18px rgba(255, 176, 32, 0.35);
+    }
+
+    .target-amount {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .vault-stage {
+      position: relative;
+      height: 215px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      margin: 4px 0 8px;
+    }
+
+    .jar-wrapper {
+      position: relative;
+      width: 158px;
+      height: 184px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .jar-lid {
+      width: 108px;
+      height: 20px;
+      border-radius: 10px 10px 5px 5px;
+      background: linear-gradient(180deg, #FFD166, #E09400);
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      z-index: 3;
+      position: relative;
+    }
+
+    .jar-lid::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 16px;
+      right: 16px;
+      height: 4px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.45);
+    }
+
+    .jar-neck {
+      width: 120px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      border-left: 2px solid rgba(255, 255, 255, 0.25);
+      border-right: 2px solid rgba(255, 255, 255, 0.25);
+      margin-top: -2px;
+      z-index: 2;
+    }
+
+    .jar-body {
+      position: relative;
+      width: 150px;
+      height: 148px;
+      margin-top: -3px;
+      border-radius: 24px 24px 34px 34px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03));
+      border: 2px solid rgba(255, 255, 255, 0.26);
+      box-shadow: inset 0 0 24px rgba(255, 255, 255, 0.08), 0 14px 30px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      backdrop-filter: blur(6px);
+    }
+
+    .jar-shine {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      width: 16px;
+      height: 95px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.02));
+      transform: rotate(4deg);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .coin-liquid {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 6%;
+      background: linear-gradient(180deg, #FFD666 0%, #FFB020 45%, #CC7A00 100%);
+      transition: height 0.65s cubic-bezier(0.34, 1.4, 0.64, 1);
+      box-shadow: 0 -4px 18px rgba(255, 176, 32, 0.55);
+      z-index: 2;
+    }
+
+    .coin-liquid::before {
+      content: "";
+      position: absolute;
+      top: -7px;
+      left: -10%;
+      width: 120%;
+      height: 14px;
+      background: radial-gradient(circle, #FFE18A 40%, #FFB020 100%);
+      border-radius: 50%;
+      opacity: 0.9;
+      animation: wave 3.2s ease-in-out infinite alternate;
+    }
+
+    @keyframes wave {
+      from { transform: translateX(-6px) scaleY(1); }
+      to { transform: translateX(6px) scaleY(1.18); }
+    }
+
+    .inner-coins {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .inner-coin {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #FFF0B3, #FFB020 65%, #B86B00);
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: #6E3D00;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      transform: rotate(var(--rot, 0deg));
+    }
+
+    .falling-coin {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      width: 26px;
+      height: 26px;
+      margin-left: -13px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #FFF3BF, #FFB020 65%, #B86B00);
+      border: 2px solid #FFF;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 12px;
+      color: #6E3D00;
+      z-index: 8;
+      animation: dropCoin 0.62s cubic-bezier(0.3, 0.9, 0.4, 1.15) forwards;
+      pointer-events: none;
+      box-shadow: 0 0 14px rgba(255, 176, 32, 0.8);
+    }
+
+    @keyframes dropCoin {
+      0% {
+        transform: translateY(0) scale(0.6) rotate(0deg);
+        opacity: 0;
+      }
+      20% {
+        opacity: 1;
+        transform: translateY(18px) scale(1.15) rotate(90deg);
+      }
+      100% {
+        transform: translateY(142px) scale(0.75) rotate(340deg);
+        opacity: 0.9;
+      }
+    }
+
+    .plus-pop {
+      position: absolute;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--accent);
+      text-shadow: 0 0 12px rgba(46, 230, 168, 0.7);
+      pointer-events: none;
+      z-index: 15;
+      animation: floatUp 0.9s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.8); }
+      25% { opacity: 1; transform: translate(-50%, 0) scale(1.1); }
+      100% { opacity: 0; transform: translate(-50%, -38px) scale(1); }
+    }
+
+    .progress-block {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 12px 14px 14px;
+      margin-bottom: 12px;
+    }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 9px;
+      font-weight: 600;
+    }
+
+    .progress-percent {
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .track {
+      position: relative;
+      height: 11px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: visible;
+    }
+
+    .fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #E09400, var(--primary), var(--accent));
+      box-shadow: 0 0 14px rgba(255, 176, 32, 0.55);
+      transition: width 0.6s cubic-bezier(0.34, 1.3, 0.64, 1);
+      position: relative;
+    }
+
+    .milestones {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 9px;
+      padding: 0 2px;
+    }
+
+    .milestone {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 2px 6px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      transition: all 0.3s ease;
+    }
+
+    .milestone.reached {
+      color: #0E241B;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(46, 230, 168, 0.5);
+    }
+
+    .milestone.pending {
+      color: var(--primary);
+      background: rgba(255, 176, 32, 0.18);
+      border: 1px solid rgba(255, 176, 32, 0.4);
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin: 0 0 8px 4px;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .chip-btn {
+      padding: 12px 4px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 176, 32, 0.32);
+      background: linear-gradient(180deg, rgba(255, 176, 32, 0.16), rgba(255, 176, 32, 0.07));
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+
+    .chip-btn:active {
+      transform: scale(0.93);
+      background: rgba(255, 176, 32, 0.28);
+    }
+
+    .custom-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .custom-input {
+      flex: 1;
+      min-width: 0;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 11px 13px;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .custom-input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-primary {
+      border: none;
+      border-radius: 14px;
+      padding: 11px 16px;
+      background: linear-gradient(135deg, #FFC64A, var(--primary));
+      color: #1D1400;
+      font-weight: 900;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(255, 176, 32, 0.35);
+      transition: transform 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.95);
+    }
+
+    .btn-accent {
+      width: 100%;
+      border: 1px solid rgba(46, 230, 168, 0.45);
+      border-radius: 16px;
+      padding: 12px;
+      background: rgba(46, 230, 168, 0.12);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 13.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+
+    .btn-accent:active {
+      transform: scale(0.97);
+      background: rgba(46, 230, 168, 0.22);
+    }
+
+    .btn-accent:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .completed-box {
+      display: none;
+      background: linear-gradient(135deg, rgba(46, 230, 168, 0.18), rgba(255, 176, 32, 0.12));
+      border: 1px solid rgba(46, 230, 168, 0.5);
+      border-radius: 20px;
+      padding: 14px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .completed-box.show {
+      display: block;
+      animation: popIn 0.4s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .completed-title {
+      color: var(--accent);
+      font-weight: 900;
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+
+    .completed-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-buy {
+      flex: 1;
+      padding: 11px;
+      border-radius: 13px;
+      border: none;
+      background: var(--accent);
+      color: #072118;
+      font-weight: 900;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn-archive {
+      flex: 1;
+      padding: 11px;
+      border-radius: 13px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .log-item strong {
+      color: var(--accent);
+    }
+
+    .empty-state {
+      display: none;
+      text-align: center;
+      padding: 46px 12px 20px;
+    }
+
+    .empty-state.show {
+      display: block;
+    }
+
+    .toast-container {
+      position: absolute;
+      top: 64px;
+      left: 16px;
+      right: 16px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: rgba(18, 22, 45, 0.94);
+      border: 1px solid var(--primary);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      animation: toastIn 0.3s ease, toastOut 0.3s ease 2.4s forwards;
+    }
+
+    .toast.accent {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-12px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes toastOut {
+      to { opacity: 0; transform: translateY(-10px) scale(0.95); }
+    }
+
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 10, 24, 0.78);
+      backdrop-filter: blur(8px);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      background: #1C2144;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 26px;
+      padding: 18px;
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6);
+      animation: sheetUp 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+
+    @keyframes sheetUp {
+      from { transform: translateY(40px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .field input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--card-border);
+      border-radius: 13px;
+      padding: 11px 12px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .field input:focus {
+      border-color: var(--primary);
+    }
+
+    .emoji-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .emoji-pick {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--card-border);
+      font-size: 18px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .emoji-pick.selected {
+      border-color: var(--primary);
+      background: rgba(255, 176, 32, 0.2);
+      transform: scale(1.06);
+    }
+
+    .hall-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .hall-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(46, 230, 168, 0.1);
+      border: 1px solid rgba(46, 230, 168, 0.32);
+    }
+
+    .hall-item-title {
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .hall-item-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
 </head>
 <body>
-    <div id="canvas-container"></div>
-    <div id="controls">
-        <h3>Управление комнатой</h3>
-        <div class="control-group">
-            <label>Отображение стен:</label>
-            <div class="radio-group">
-                <label>
-                    <input type="radio" name="wallMode" value="all" checked>
-                    Все 4 стены
-                </label>
-                <label>
-                    <input type="radio" name="wallMode" value="back">
-                    Только задняя стена
-                </label>
-                <label>
-                    <input type="radio" name="wallMode" value="floor">
-                    Только пол
-                </label>
-            </div>
+  <div class="phone" id="phone">
+    <div class="ambient-glow"></div>
+    <canvas id="confettiCanvas"></canvas>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon">💰</div>
+        <div>
+          <div class="brand-title">Копилка на мечту</div>
+          <div class="brand-sub">Сундук исполнения желаний</div>
         </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="soundBtn" title="Звук">🔊</button>
+        <button class="icon-btn" id="hallBtn" title="Зал исполненных желаний">🏆</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="dream-selector" id="dreamSelector"></div>
+
+      <div id="mainView">
+        <div class="dream-info">
+          <h1 class="dream-name" id="dreamName">📱 iPhone 16 Pro</h1>
+          <div class="amount-row">
+            <span class="current-amount" id="currentAmount">0 ₽</span>
+            <span class="target-amount" id="targetAmount">из 90 000 ₽</span>
+          </div>
+        </div>
+
+        <div class="vault-stage" id="vaultStage">
+          <div class="jar-wrapper">
+            <div class="jar-lid"></div>
+            <div class="jar-neck"></div>
+            <div class="jar-body">
+              <div class="jar-shine"></div>
+              <div class="inner-coins" id="innerCoins"></div>
+              <div class="coin-liquid" id="coinLiquid"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress-block">
+          <div class="progress-top">
+            <span>Прогресс мечты</span>
+            <span class="progress-percent" id="progressPercent">0%</span>
+          </div>
+          <div class="track">
+            <div class="fill" id="progressFill"></div>
+          </div>
+          <div class="milestones">
+            <span class="milestone" data-m="25">25%</span>
+            <span class="milestone" data-m="50">50%</span>
+            <span class="milestone" data-m="75">75%</span>
+            <span class="milestone" data-m="100">100% 🎉</span>
+          </div>
+        </div>
+
+        <div class="completed-box" id="completedBox">
+          <div class="completed-title">🎉 Мечта накоплена на 100%!</div>
+          <div style="font-size:12.5px;color:var(--muted)">
+            Банка полна! Самое время исполнить желание.
+          </div>
+          <div class="completed-actions">
+            <button class="btn-buy" id="buyNowBtn">🛍 Купить сейчас</button>
+            <button class="btn-archive" id="archiveDreamBtn">В Зал желаний</button>
+          </div>
+        </div>
+
+        <div id="depositSection">
+          <div class="section-label">Быстрый микродепозит</div>
+          <div class="quick-grid">
+            <button class="chip-btn" data-amount="50">+50 ₽</button>
+            <button class="chip-btn" data-amount="100">+100 ₽</button>
+            <button class="chip-btn" data-amount="250">+250 ₽</button>
+            <button class="chip-btn" data-amount="500">+500 ₽</button>
+          </div>
+
+          <div class="custom-row">
+            <input
+              type="number"
+              inputmode="numeric"
+              min="1"
+              class="custom-input"
+              id="customAmountInput"
+              placeholder="Своя сумма, ₽"
+            />
+            <button class="btn-primary" id="addCustomBtn">Бросить в банку</button>
+          </div>
+
+          <button class="btn-accent" id="friendCoinBtn">
+            🤝 Монетка друга (+50 ₽)
+          </button>
+        </div>
+
+        <div style="margin-top:14px">
+          <div class="section-label">Последние монетки</div>
+          <div class="log-list" id="logList"></div>
+        </div>
+      </div>
+
+      <div class="empty-state" id="emptyState">
+        <div style="font-size:44px;margin-bottom:8px">🌠</div>
+        <div style="font-weight:800;font-size:16px;margin-bottom:6px">Нет активных мечт</div>
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:14px">
+          Создай новую мечту и начни наполнять банку
+        </div>
+        <button class="btn-primary" id="emptyCreateBtn" style="padding:12px 20px">＋ Новая мечта</button>
+      </div>
+    </main>
+
+    <div class="modal-overlay" id="newDreamModal">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h3 class="modal-title">Новая мечта</h3>
+          <button class="icon-btn" onclick="closeModal('newDreamModal')">✕</button>
+        </div>
+        <div class="field">
+          <label>Название мечты</label>
+          <input type="text" id="newDreamTitle" placeholder="Например: Ноутбук или Путешествие" maxlength="32" />
+        </div>
+        <div class="field">
+          <label>Иконка</label>
+          <div class="emoji-row" id="emojiRow">
+            <button class="emoji-pick selected" data-emoji="📱">📱</button>
+            <button class="emoji-pick" data-emoji="💻">💻</button>
+            <button class="emoji-pick" data-emoji="✈️">✈️</button>
+            <button class="emoji-pick" data-emoji="🚗">🚗</button>
+            <button class="emoji-pick" data-emoji="🎧">🎧</button>
+            <button class="emoji-pick" data-emoji="⌚">⌚</button>
+            <button class="emoji-pick" data-emoji="🏠">🏠</button>
+            <button class="emoji-pick" data-emoji="🎁">🎁</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Цель, ₽</label>
+          <input type="number" inputmode="numeric" id="newDreamTarget" placeholder="50000" min="100" />
+        </div>
+        <button class="btn-primary" style="width:100%;padding:13px" id="createDreamBtn">
+          Создать мечту
+        </button>
+      </div>
     </div>
 
-    <script type="importmap">
-    {
-        "imports": {
-            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-        }
-    }
-    </script>
+    <div class="modal-overlay" id="hallModal">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h3 class="modal-title">🏆 Зал исполненных желаний</h3>
+          <button class="icon-btn" onclick="closeModal('hallModal')">✕</button>
+        </div>
+        <div class="hall-list" id="hallList"></div>
+      </div>
+    </div>
+  </div>
 
-    <script type="module">
-        import * as THREE from 'three';
-        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  <script>
+    (function () {
+      "use strict";
 
-        // Сцена
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x87ceeb);
+      const STORAGE_KEY = "kopilka_dream_vault_v1";
+      const MILESTONES = [25, 50, 75, 100];
 
-        // Изометрическая камера
-        const aspect = window.innerWidth / window.innerHeight;
-        const frustumSize = 15;
-        const camera = new THREE.OrthographicCamera(
-            frustumSize * aspect / -2,
-            frustumSize * aspect / 2,
-            frustumSize / 2,
-            frustumSize / -2,
-            0.1,
-            1000
-        );
-        
-        // Изометрический угол
-        camera.position.set(10, 10, 10);
-        camera.lookAt(0, 0, 0);
+      // DOM-элементы
+      const phoneEl = document.getElementById("phone");
+      const dreamSelector = document.getElementById("dreamSelector");
+      const mainView = document.getElementById("mainView");
+      const emptyState = document.getElementById("emptyState");
+      const emptyCreateBtn = document.getElementById("emptyCreateBtn");
+      const dreamNameEl = document.getElementById("dreamName");
+      const currentAmountEl = document.getElementById("currentAmount");
+      const targetAmountEl = document.getElementById("targetAmount");
+      const vaultStage = document.getElementById("vaultStage");
+      const coinLiquid = document.getElementById("coinLiquid");
+      const innerCoins = document.getElementById("innerCoins");
+      const progressPercent = document.getElementById("progressPercent");
+      const progressFill = document.getElementById("progressFill");
+      const completedBox = document.getElementById("completedBox");
+      const depositSection = document.getElementById("depositSection");
+      const friendCoinBtn = document.getElementById("friendCoinBtn");
+      const logList = document.getElementById("logList");
+      const toastContainer = document.getElementById("toastContainer");
+      const soundBtn = document.getElementById("soundBtn");
+      const hallBtn = document.getElementById("hallBtn");
+      const hallList = document.getElementById("hallList");
 
-        // Рендерер
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        document.getElementById('canvas-container').appendChild(renderer.domElement);
+      const canvas = document.getElementById("confettiCanvas");
+      const ctx = canvas.getContext("2d");
+      let confettiParticles = [];
+      let confettiAnimId = null;
 
-        // Управление камерой
-        const controls = new OrbitControls(camera, renderer.domElement);
-        controls.enableDamping = true;
-        controls.dampingFactor = 0.05;
-        controls.minZoom = 0.5;
-        controls.maxZoom = 3;
+      // ---- Утилиты ----
+      function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      }
 
-        // Освещение
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
-        scene.add(ambientLight);
+      function todayKey() {
+        const d = new Date();
+        return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+      }
 
-        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.3);
-        directionalLight.position.set(5, 10, 5);
-        directionalLight.castShadow = true;
-        directionalLight.shadow.camera.left = -15;
-        directionalLight.shadow.camera.right = 15;
-        directionalLight.shadow.camera.top = 15;
-        directionalLight.shadow.camera.bottom = -15;
-        directionalLight.shadow.mapSize.width = 2048;
-        directionalLight.shadow.mapSize.height = 2048;
-        scene.add(directionalLight);
+      function formatRub(n) {
+        return Math.round(Number(n) || 0).toLocaleString("ru-RU") + " ₽";
+      }
 
-        // Группы для стен
-        const wallsGroup = new THREE.Group();
-        const frontWall = new THREE.Group();
-        const backWall = new THREE.Group();
-        const leftWall = new THREE.Group();
-        const rightWall = new THREE.Group();
-        const floorGroup = new THREE.Group();
+      function calcProgress(current, target) {
+        if (!target || target <= 0) return 0;
+        return Math.min(100, Math.floor((current / target) * 100));
+      }
 
-        // Материалы
-        const wallMaterial = new THREE.MeshStandardMaterial({ color: 0xf5f5dc });
-        const floorMaterial = new THREE.MeshStandardMaterial({ color: 0x8b7355 });
-        const woodMaterial = new THREE.MeshStandardMaterial({ color: 0x8b4513 });
-        const darkWoodMaterial = new THREE.MeshStandardMaterial({ color: 0x654321 });
-        const bedMaterial = new THREE.MeshStandardMaterial({ color: 0x4a90e2 });
-        const pillowMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff });
-        const blanketMaterial = new THREE.MeshStandardMaterial({ color: 0x2c5f8d });
-        const carpetMaterial = new THREE.MeshStandardMaterial({ color: 0xff6b6b });
-        const bookColors = [0xe74c3c, 0x3498db, 0x2ecc71, 0xf39c12, 0x9b59b6, 0x1abc9c];
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
 
-        // Пол
-        const floor = new THREE.Mesh(
-            new THREE.BoxGeometry(10, 0.2, 10),
-            floorMaterial
-        );
-        floor.position.y = -0.1;
-        floor.receiveShadow = true;
-        floorGroup.add(floor);
-
-        // Ковер
-        const carpet = new THREE.Mesh(
-            new THREE.BoxGeometry(4, 0.05, 3),
-            carpetMaterial
-        );
-        carpet.position.set(0, 0.05, 0);
-        carpet.receiveShadow = true;
-        floorGroup.add(carpet);
-
-        // Стены
-        function createWall(width, height, depth, position, rotation) {
-            const wall = new THREE.Mesh(
-                new THREE.BoxGeometry(width, height, depth),
-                wallMaterial
-            );
-            wall.position.copy(position);
-            if (rotation) wall.rotation.y = rotation;
-            wall.receiveShadow = true;
-            wall.castShadow = true;
-            return wall;
-        }
-
-        // Задняя стена
-        const backWallMesh = createWall(10, 6, 0.2, new THREE.Vector3(0, 3, -5));
-        backWall.add(backWallMesh);
-
-        // Левая стена
-        const leftWallMesh = createWall(10, 6, 0.2, new THREE.Vector3(-5, 3, 0), Math.PI / 2);
-        leftWall.add(leftWallMesh);
-
-        // Правая стена
-        const rightWallMesh = createWall(10, 6, 0.2, new THREE.Vector3(5, 3, 0), Math.PI / 2);
-        rightWall.add(rightWallMesh);
-
-        // Передняя стена
-        const frontWallMesh = createWall(10, 6, 0.2, new THREE.Vector3(0, 3, 5));
-        frontWall.add(frontWallMesh);
-
-        wallsGroup.add(frontWall, backWall, leftWall, rightWall, floorGroup);
-        scene.add(wallsGroup);
-
-        // Кровать
-        const bedGroup = new THREE.Group();
-        
-        const bedBase = new THREE.Mesh(
-            new THREE.BoxGeometry(2.5, 0.3, 4),
-            woodMaterial
-        );
-        bedBase.position.set(-3, 0.15, -2);
-        bedBase.castShadow = true;
-        bedBase.receiveShadow = true;
-        bedGroup.add(bedBase);
-
-        const mattress = new THREE.Mesh(
-            new THREE.BoxGeometry(2.3, 0.4, 3.8),
-            bedMaterial
-        );
-        mattress.position.set(-3, 0.5, -2);
-        mattress.castShadow = true;
-        bedGroup.add(mattress);
-
-        const pillow = new THREE.Mesh(
-            new THREE.BoxGeometry(1.5, 0.2, 0.8),
-            pillowMaterial
-        );
-        pillow.position.set(-3, 0.8, -3.5);
-        pillow.castShadow = true;
-        bedGroup.add(pillow);
-
-        const blanket = new THREE.Mesh(
-            new THREE.BoxGeometry(2.2, 0.15, 2.5),
-            blanketMaterial
-        );
-        blanket.position.set(-3, 0.75, -1.2);
-        blanket.castShadow = true;
-        bedGroup.add(blanket);
-
-        scene.add(bedGroup);
-
-        // Книжный шкаф
-        const bookshelfGroup = new THREE.Group();
-        
-        const shelfBase = new THREE.Mesh(
-            new THREE.BoxGeometry(1.5, 3, 0.5),
-            woodMaterial
-        );
-        shelfBase.position.set(-4, 1.5, 3);
-        shelfBase.castShadow = true;
-        shelfBase.receiveShadow = true;
-        bookshelfGroup.add(shelfBase);
-
-        for (let i = 0; i < 4; i++) {
-            const shelf = new THREE.Mesh(
-                new THREE.BoxGeometry(1.4, 0.05, 0.45),
-                woodMaterial
-            );
-            shelf.position.set(-4, 0.7 + i * 0.7, 3);
-            shelf.castShadow = true;
-            bookshelfGroup.add(shelf);
-
-            const numBooks = 3 + Math.floor(Math.random() * 3);
-            for (let j = 0; j < numBooks; j++) {
-                const bookHeight = 0.4 + Math.random() * 0.2;
-                const book = new THREE.Mesh(
-                    new THREE.BoxGeometry(0.1, bookHeight, 0.3),
-                    new THREE.MeshStandardMaterial({ 
-                        color: bookColors[Math.floor(Math.random() * bookColors.length)] 
-                    })
-                );
-                book.position.set(-4.5 + j * 0.15, 0.75 + i * 0.7 + bookHeight / 2, 3);
-                book.castShadow = true;
-                bookshelfGroup.add(book);
+      function defaultState() {
+        const dreamId = uid();
+        return {
+          dreams: [
+            {
+              id: dreamId,
+              title: "iPhone 16 Pro",
+              emoji: "📱",
+              targetAmount: 90000,
+              currentAmount: 18000,
+              status: "active",
+              emittedMilestones: [],
+              createdAt: Date.now()
             }
+          ],
+          activeDreamId: dreamId,
+          lastFriendCoinDate: null,
+          soundEnabled: true,
+          logs: [
+            { id: uid(), dreamId: dreamId, text: "Старт копилки", amount: 18000, time: Date.now() }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            const fresh = defaultState();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+            return fresh;
+          }
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.dreams)) {
+            const fresh = defaultState();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+            return fresh;
+          }
+          if (typeof parsed.soundEnabled === "undefined") parsed.soundEnabled = true;
+          if (!Array.isArray(parsed.logs)) parsed.logs = [];
+          parsed.dreams.forEach(function (d) {
+            if (!Array.isArray(d.emittedMilestones)) d.emittedMilestones = [];
+          });
+          return parsed;
+        } catch (e) {
+          return defaultState();
+        }
+      }
+
+      let state = loadState();
+      let soundEnabled = state.soundEnabled !== false;
+      let selectedEmoji = "📱";
+      soundBtn.textContent = soundEnabled ? "🔊" : "🔇";
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          showToast("Ошибка сохранения в localStorage");
+        }
+      }
+
+      // Возвращает ТОЛЬКО активную мечту (или null)
+      function getActiveDream() {
+        if (!state.dreams || !state.dreams.length) return null;
+        const activeDreams = state.dreams.filter(function (d) {
+          return d.status === "active";
+        });
+        if (!activeDreams.length) return null;
+
+        let d = activeDreams.find(function (x) {
+          return x.id === state.activeDreamId;
+        });
+        if (!d) {
+          d = activeDreams[0];
+          state.activeDreamId = d.id;
+        }
+        return d;
+      }
+
+      // ---- Звук и вибрация ----
+      let audioCtx = null;
+
+      function playTone(freq, duration, type, gainVal, delay) {
+        if (!soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+          const now = audioCtx.currentTime + (delay || 0);
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type || "sine";
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(gainVal || 0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (e) {}
+      }
+
+      function playCoinSound() {
+        playTone(987.77, 0.14, "triangle", 0.09, 0);
+        playTone(1318.5, 0.2, "sine", 0.07, 0.06);
+      }
+
+      function playMilestoneSound() {
+        playTone(523.25, 0.15, "triangle", 0.09, 0);
+        playTone(659.25, 0.15, "triangle", 0.09, 0.1);
+        playTone(783.99, 0.15, "triangle", 0.09, 0.2);
+        playTone(1046.5, 0.35, "sine", 0.11, 0.3);
+      }
+
+      function haptic(ms) {
+        if (navigator.vibrate) {
+          try {
+            navigator.vibrate(ms);
+          } catch (e) {}
+        }
+      }
+
+      function showToast(text, isAccent) {
+        const el = document.createElement("div");
+        el.className = "toast" + (isAccent ? " accent" : "");
+        el.textContent = text;
+        toastContainer.appendChild(el);
+        setTimeout(function () {
+          el.remove();
+        }, 2800);
+      }
+
+      // ---- Модалки ----
+      function openModal(id) {
+        document.getElementById(id).classList.add("open");
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.remove("open");
+      }
+      window.closeModal = closeModal;
+
+      function openNewDreamModal() {
+        selectedEmoji = "📱";
+        document.querySelectorAll(".emoji-pick").forEach(function (b) {
+          b.classList.toggle("selected", b.dataset.emoji === "📱");
+        });
+        document.getElementById("newDreamTitle").value = "";
+        document.getElementById("newDreamTarget").value = "";
+        openModal("newDreamModal");
+      }
+
+      // ---- Рендер ----
+      function renderDreamSelector() {
+        dreamSelector.innerHTML = "";
+        const activeDream = getActiveDream();
+
+        state.dreams
+          .filter(function (d) {
+            return d.status === "active";
+          })
+          .forEach(function (d) {
+            const btn = document.createElement("button");
+            btn.className =
+              "dream-tab" + (activeDream && d.id === activeDream.id ? " active" : "");
+            btn.innerHTML =
+              "<span>" + d.emoji + "</span><span>" + escapeHtml(d.title) + "</span>";
+            btn.onclick = function () {
+              state.activeDreamId = d.id;
+              saveState();
+              renderAll();
+            };
+            dreamSelector.appendChild(btn);
+          });
+
+        const addBtn = document.createElement("button");
+        addBtn.className = "dream-tab add-tab";
+        addBtn.innerHTML = "<span>＋</span><span>Новая мечта</span>";
+        addBtn.onclick = openNewDreamModal;
+        dreamSelector.appendChild(addBtn);
+      }
+
+      function renderInnerCoins(progress) {
+        innerCoins.innerHTML = "";
+        const count = Math.floor(progress / 11);
+        const baseBottom = 6;
+        for (let i = 0; i < count; i++) {
+          const coin = document.createElement("div");
+          coin.className = "inner-coin";
+          coin.textContent = "₽";
+          const col = i % 3;
+          const row = Math.floor(i / 3);
+          const leftPct = 16 + col * 28 + (i % 2) * 4;
+          const bottomPx = baseBottom + row * 18 + (i % 2) * 5;
+          coin.style.left = leftPct + "%";
+          coin.style.bottom = bottomPx + "px";
+          coin.style.setProperty("--rot", ((i * 37) % 60) - 30 + "deg");
+          innerCoins.appendChild(coin);
+        }
+      }
+
+      function animateDepositVisual(amount) {
+        const falling = document.createElement("div");
+        falling.className = "falling-coin";
+        falling.textContent = "₽";
+        vaultStage.appendChild(falling);
+        setTimeout(function () {
+          falling.remove();
+        }, 680);
+
+        const pop = document.createElement("div");
+        pop.className = "plus-pop";
+        pop.textContent = "+" + formatRub(amount);
+        vaultStage.appendChild(pop);
+        setTimeout(function () {
+          pop.remove();
+        }, 950);
+      }
+
+      function renderLogs(dream) {
+        logList.innerHTML = "";
+        const items = (state.logs || [])
+          .filter(function (it) {
+            return !it.dreamId || it.dreamId === dream.id;
+          })
+          .slice(0, 6);
+
+        if (!items.length) {
+          logList.innerHTML =
+            '<div style="color:var(--muted);font-size:12px;text-align:center;padding:8px 0">Пока нет пополнений</div>';
+          return;
         }
 
-        scene.add(bookshelfGroup);
+        items.forEach(function (item) {
+          const row = document.createElement("div");
+          row.className = "log-item";
+          row.innerHTML =
+            "<span>" + escapeHtml(item.text) + "</span>" +
+            "<strong>+" + formatRub(item.amount) + "</strong>";
+          logList.appendChild(row);
+        });
+      }
 
-        // Постеры на стене
-        const posterColors = [0xff6b6b, 0x4ecdc4, 0xffe66d];
-        for (let i = 0; i < 3; i++) {
-            const poster = new THREE.Mesh(
-                new THREE.BoxGeometry(1, 1.5, 0.05),
-                new THREE.MeshStandardMaterial({ 
-                    color: posterColors[i],
-                    emissive: posterColors[i],
-                    emissiveIntensity: 0.1
-                })
-            );
-            poster.position.set(-3 + i * 2.5, 3.5, -4.9);
-            poster.castShadow = true;
-            backWall.add(poster);
+      function renderAll() {
+        renderDreamSelector();
+        const dream = getActiveDream();
+
+        if (!dream) {
+          mainView.style.display = "none";
+          emptyState.classList.add("show");
+          phoneEl.classList.remove("completed-glow");
+          return;
         }
 
-        // Гитара, опирающаяся на кровать
-        const guitarGroup = new THREE.Group();
-        
-        // Корпус гитары (восьмёрка) — два соединённых эллипсоида
-        const guitarBodyLower = new THREE.Mesh(
-            new THREE.SphereGeometry(0.4, 16, 16),
-            new THREE.MeshStandardMaterial({ color: 0xb8651b })
-        );
-        guitarBodyLower.scale.set(1, 1.3, 0.25);
-        guitarBodyLower.position.set(0, -0.3, 0);
-        guitarBodyLower.castShadow = true;
-        guitarGroup.add(guitarBodyLower);
+        mainView.style.display = "block";
+        emptyState.classList.remove("show");
 
-        const guitarBodyUpper = new THREE.Mesh(
-            new THREE.SphereGeometry(0.3, 16, 16),
-            new THREE.MeshStandardMaterial({ color: 0xb8651b })
-        );
-        guitarBodyUpper.scale.set(1, 1.2, 0.25);
-        guitarBodyUpper.position.set(0, 0.2, 0);
-        guitarBodyUpper.castShadow = true;
-        guitarGroup.add(guitarBodyUpper);
+        const progress = calcProgress(dream.currentAmount, dream.targetAmount);
 
-        // Отверстие в корпусе
-        const soundHole = new THREE.Mesh(
-            new THREE.CircleGeometry(0.12, 16),
-            new THREE.MeshStandardMaterial({ color: 0x1a1a1a })
-        );
-        soundHole.position.set(0, -0.15, 0.11);
-        guitarGroup.add(soundHole);
+        dreamNameEl.textContent = dream.emoji + " " + dream.title;
+        currentAmountEl.textContent = formatRub(dream.currentAmount);
+        targetAmountEl.textContent = "из " + formatRub(dream.targetAmount);
+        progressPercent.textContent = progress + "%";
+        progressFill.style.width = Math.max(3, progress) + "%";
 
-        // Гриф гитары
-        const guitarNeck = new THREE.Mesh(
-            new THREE.BoxGeometry(0.12, 1.2, 0.06),
-            new THREE.MeshStandardMaterial({ color: 0x3e2723 })
-        );
-        guitarNeck.position.set(0, 1.3, 0);
-        guitarNeck.castShadow = true;
-        guitarGroup.add(guitarNeck);
+        coinLiquid.style.height = Math.max(6, progress) + "%";
+        renderInnerCoins(progress);
 
-        // Головка грифа
-        const guitarHead = new THREE.Mesh(
-            new THREE.BoxGeometry(0.18, 0.3, 0.06),
-            new THREE.MeshStandardMaterial({ color: 0x3e2723 })
-        );
-        guitarHead.position.set(0, 1.95, 0);
-        guitarHead.castShadow = true;
-        guitarGroup.add(guitarHead);
-
-        // Позиционирование гитары: она стоит на полу рядом с кроватью
-        // и опирается верхней частью на матрас/кровать
-        // Кровать: x=-3, z=-2, матрас на высоте ~0.7
-        // Гитара: x=-1.5, z=-2 (справа от кровати)
-        guitarGroup.position.set(-1.5, 0.4, -2);
-        // Наклоняем гитару так, чтобы верх грифа опирался на кровать
-        // Поворот вокруг оси Z — наклон влево (к кровати)
-        guitarGroup.rotation.z = 0.35;
-        // Небольшой поворот вокруг Y, чтобы гитара была немного развёрнута
-        guitarGroup.rotation.y = -0.1;
-        
-        scene.add(guitarGroup);
-
-        // Скейтборд
-        const skateboardGroup = new THREE.Group();
-        
-        const skateboardDeck = new THREE.Mesh(
-            new THREE.BoxGeometry(0.4, 0.05, 1.5),
-            new THREE.MeshStandardMaterial({ color: 0x2ecc71 })
-        );
-        skateboardDeck.position.set(-1, 0.15, 3.5);
-        skateboardDeck.castShadow = true;
-        skateboardGroup.add(skateboardDeck);
-
-        const wheelGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.05, 16);
-        const wheelMaterial = new THREE.MeshStandardMaterial({ color: 0x333333 });
-        const wheelPositions = [
-            [-1.15, 0.08, 3],
-            [-0.85, 0.08, 3],
-            [-1.15, 0.08, 4],
-            [-0.85, 0.08, 4]
-        ];
-        
-        wheelPositions.forEach(pos => {
-            const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
-            wheel.position.set(...pos);
-            wheel.rotation.z = Math.PI / 2;
-            wheel.castShadow = true;
-            skateboardGroup.add(wheel);
+        document.querySelectorAll(".milestone").forEach(function (el) {
+          const m = Number(el.dataset.m);
+          el.classList.remove("reached", "pending");
+          if (progress >= m) {
+            el.classList.add("reached");
+          } else if (progress >= m - 15 && progress > 0) {
+            el.classList.add("pending");
+          }
         });
 
-        scene.add(skateboardGroup);
+        const isDone =
+          dream.currentAmount >= dream.targetAmount || dream.status === "completed";
 
-        // Окна со шторами на задней стене
-        const windowsGroup = new THREE.Group();
-        
-        function createWindow(x, y, z) {
-            const windowGroup = new THREE.Group();
-            
-            // Рама окна (белая)
-            const frameMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff });
-            
-            // Внешняя рама
-            const frameTop = new THREE.Mesh(
-                new THREE.BoxGeometry(1.6, 0.1, 0.15),
-                frameMaterial
-            );
-            frameTop.position.set(0, 0.85, 0);
-            frameTop.castShadow = true;
-            windowGroup.add(frameTop);
+        phoneEl.classList.toggle("completed-glow", isDone);
+        completedBox.classList.toggle("show", isDone);
+        depositSection.style.display = isDone ? "none" : "block";
 
-            const frameBottom = new THREE.Mesh(
-                new THREE.BoxGeometry(1.6, 0.1, 0.15),
-                frameMaterial
-            );
-            frameBottom.position.set(0, -0.85, 0);
-            frameBottom.castShadow = true;
-            windowGroup.add(frameBottom);
+        const usedToday = state.lastFriendCoinDate === todayKey();
+        friendCoinBtn.disabled = usedToday;
+        friendCoinBtn.textContent = usedToday
+          ? "🤝 Монетка друга уже брошена сегодня"
+          : "🤝 Монетка друга (+50 ₽)";
 
-            const frameLeft = new THREE.Mesh(
-                new THREE.BoxGeometry(0.1, 1.8, 0.15),
-                frameMaterial
-            );
-            frameLeft.position.set(-0.75, 0, 0);
-            frameLeft.castShadow = true;
-            windowGroup.add(frameLeft);
+        renderLogs(dream);
+      }
 
-            const frameRight = new THREE.Mesh(
-                new THREE.BoxGeometry(0.1, 1.8, 0.15),
-                frameMaterial
-            );
-            frameRight.position.set(0.75, 0, 0);
-            frameRight.castShadow = true;
-            windowGroup.add(frameRight);
+      // ---- Бизнес-логика ----
+      function addDeposit(amount, label) {
+        const dream = getActiveDream();
+        if (!dream || dream.status === "completed") return;
 
-            // Крестовина в центре
-            const frameMidH = new THREE.Mesh(
-                new THREE.BoxGeometry(1.4, 0.08, 0.12),
-                frameMaterial
-            );
-            frameMidH.position.set(0, 0, 0);
-            windowGroup.add(frameMidH);
-
-            const frameMidV = new THREE.Mesh(
-                new THREE.BoxGeometry(0.08, 1.6, 0.12),
-                frameMaterial
-            );
-            frameMidV.position.set(0, 0, 0);
-            windowGroup.add(frameMidV);
-
-            // Стекло (голубоватое, полупрозрачное)
-            const glass = new THREE.Mesh(
-                new THREE.BoxGeometry(1.4, 1.6, 0.03),
-                new THREE.MeshStandardMaterial({ 
-                    color: 0x87ceeb,
-                    transparent: true,
-                    opacity: 0.4,
-                    emissive: 0x87ceeb,
-                    emissiveIntensity: 0.2
-                })
-            );
-            glass.position.set(0, 0, -0.05);
-            windowGroup.add(glass);
-
-            // Карниз для штор (сверху)
-            const curtainRod = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.04, 0.04, 2.2, 12),
-                new THREE.MeshStandardMaterial({ color: 0x8b4513 })
-            );
-            curtainRod.rotation.z = Math.PI / 2;
-            curtainRod.position.set(0, 1.1, 0.15);
-            curtainRod.castShadow = true;
-            windowGroup.add(curtainRod);
-
-            // Шторы (тёмно-красные)
-            const curtainMaterial = new THREE.MeshStandardMaterial({ 
-                color: 0x8b0000,
-                side: THREE.DoubleSide
-            });
-
-            // Левая штора
-            const leftCurtain = new THREE.Mesh(
-                new THREE.BoxGeometry(0.4, 1.9, 0.05),
-                curtainMaterial
-            );
-            leftCurtain.position.set(-0.95, 0.1, 0.15);
-            leftCurtain.castShadow = true;
-            windowGroup.add(leftCurtain);
-
-            // Правая штора
-            const rightCurtain = new THREE.Mesh(
-                new THREE.BoxGeometry(0.4, 1.9, 0.05),
-                curtainMaterial
-            );
-            rightCurtain.position.set(0.95, 0.1, 0.15);
-            rightCurtain.castShadow = true;
-            windowGroup.add(rightCurtain);
-
-            windowGroup.position.set(x, y, z);
-            return windowGroup;
+        amount = Math.floor(Number(amount));
+        if (!Number.isFinite(amount) || amount <= 0) {
+          showToast("Введи положительную сумму");
+          return;
         }
 
-        // Два окна на задней стене
-        const window1 = createWindow(-2.5, 3.2, -4.85);
-        const window2 = createWindow(2.5, 3.2, -4.85);
-        windowsGroup.add(window1, window2);
-        backWall.add(windowsGroup);
+        const beforeProgress = calcProgress(dream.currentAmount, dream.targetAmount);
+        const room = dream.targetAmount - dream.currentAmount;
+        if (room <= 0) return;
 
-        // Люстра на потолке
-        const chandelierGroup = new THREE.Group();
+        const actualAdd = Math.min(amount, room);
+        dream.currentAmount += actualAdd;
+        const afterProgress = calcProgress(dream.currentAmount, dream.targetAmount);
 
-        // Крепление к потолку
-        const ceilingMount = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.15, 0.15, 0.1, 16),
-            new THREE.MeshStandardMaterial({ color: 0x2c3e50 })
-        );
-        ceilingMount.position.set(0, 5.95, 0);
-        ceilingMount.castShadow = true;
-        chandelierGroup.add(ceilingMount);
-
-        // Цепь/провод
-        const chain = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.03, 0.03, 0.8, 8),
-            new THREE.MeshStandardMaterial({ color: 0x2c3e50 })
-        );
-        chain.position.set(0, 5.5, 0);
-        chain.castShadow = true;
-        chandelierGroup.add(chain);
-
-        // Основание люстры
-        const chandelierBase = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.3, 0.25, 0.15, 16),
-            new THREE.MeshStandardMaterial({ color: 0x2c3e50 })
-        );
-        chandelierBase.position.set(0, 5.05, 0);
-        chandelierBase.castShadow = true;
-        chandelierGroup.add(chandelierBase);
-
-        // Абажур (полупрозрачный, тёплый свет)
-        const lampShade = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.5, 0.7, 0.5, 20, 1, true),
-            new THREE.MeshStandardMaterial({ 
-                color: 0xfff8dc,
-                emissive: 0xffd27f,
-                emissiveIntensity: 0.6,
-                side: THREE.DoubleSide,
-                transparent: true,
-                opacity: 0.85
-            })
-        );
-        lampShade.position.set(0, 4.75, 0);
-        chandelierGroup.add(lampShade);
-
-        // Лампочка внутри
-        const bulb = new THREE.Mesh(
-            new THREE.SphereGeometry(0.15, 16, 16),
-            new THREE.MeshStandardMaterial({ 
-                color: 0xffffcc,
-                emissive: 0xffff99,
-                emissiveIntensity: 1.5
-            })
-        );
-        bulb.position.set(0, 4.75, 0);
-        chandelierGroup.add(bulb);
-
-        // Точечный свет от люстры (основной источник света в комнате)
-        const chandelierLight = new THREE.PointLight(0xffe4b5, 1.5, 20, 1.5);
-        chandelierLight.position.set(0, 4.6, 0);
-        chandelierLight.castShadow = true;
-        chandelierLight.shadow.mapSize.width = 1024;
-        chandelierLight.shadow.mapSize.height = 1024;
-        chandelierGroup.add(chandelierLight);
-
-        scene.add(chandelierGroup);
-
-        // Функция переключения режима отображения стен
-        function setWallMode(mode) {
-            frontWall.visible = false;
-            backWall.visible = false;
-            leftWall.visible = false;
-            rightWall.visible = false;
-            floorGroup.visible = true;
-
-            switch(mode) {
-                case 'all':
-                    frontWall.visible = true;
-                    backWall.visible = true;
-                    leftWall.visible = true;
-                    rightWall.visible = true;
-                    break;
-                case 'back':
-                    backWall.visible = true;
-                    break;
-                case 'floor':
-                    break;
-            }
-        }
-
-        // Обработчики радио-кнопок
-        document.querySelectorAll('input[name="wallMode"]').forEach(radio => {
-            radio.addEventListener('change', (e) => {
-                setWallMode(e.target.value);
-            });
+        const newlyReached = [];
+        MILESTONES.forEach(function (m) {
+          if (
+            beforeProgress < m &&
+            afterProgress >= m &&
+            dream.emittedMilestones.indexOf(m) === -1
+          ) {
+            dream.emittedMilestones.push(m);
+            newlyReached.push(m);
+          }
         });
 
-        // Анимация
-        function animate() {
-            requestAnimationFrame(animate);
-            controls.update();
-            renderer.render(scene, camera);
+        state.logs = state.logs || [];
+        state.logs.unshift({
+          id: uid(),
+          dreamId: dream.id,
+          text: label || "Микродепозит",
+          amount: actualAdd,
+          time: Date.now()
+        });
+        state.logs = state.logs.slice(0, 30);
+
+        saveState();
+        renderAll();
+        animateDepositVisual(actualAdd);
+        playCoinSound();
+        haptic(16);
+
+        if (actualAdd < amount) {
+          showToast("Добавлено " + formatRub(actualAdd) + " — остаток до цели");
         }
 
-        // Обработка изменения размера окна
-        window.addEventListener('resize', () => {
-            const aspect = window.innerWidth / window.innerHeight;
-            camera.left = frustumSize * aspect / -2;
-            camera.right = frustumSize * aspect / 2;
-            camera.top = frustumSize / 2;
-            camera.bottom = frustumSize / -2;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
+        if (newlyReached.length > 0) {
+          const top = newlyReached[newlyReached.length - 1];
+          if (top === 100) {
+            launchConfetti(140);
+            playMilestoneSound();
+            haptic([30, 40, 60]);
+            showToast("🎉 Мечта исполнена на 100%!", true);
+          } else if (newlyReached.length === 1) {
+            launchConfetti(55);
+            playMilestoneSound();
+            haptic(28);
+            const texts = {
+              25: "🔥 25% — старт положен!",
+              50: "⚡ 50% — ты на половине пути!",
+              75: "🚀 75% — финишная прямая!"
+            };
+            showToast(texts[top] || "Веха " + top + "% достигнута!", true);
+          } else {
+            launchConfetti(70);
+            playMilestoneSound();
+            haptic(28);
+            const labelTxt = newlyReached
+              .map(function (m) {
+                return m + "%";
+              })
+              .join(" и ");
+            showToast("🚀 Пройдены вехи: " + labelTxt + "!", true);
+          }
+        }
+      }
+
+      function useFriendCoin() {
+        const dream = getActiveDream();
+        if (!dream || dream.status === "completed") return;
+        if (state.lastFriendCoinDate === todayKey()) {
+          showToast("Монетка друга доступна раз в день");
+          return;
+        }
+        state.lastFriendCoinDate = todayKey();
+        addDeposit(50, "🤝 Монетка друга");
+      }
+
+      // ---- Конфетти ----
+      function resizeCanvas() {
+        const w = phoneEl.clientWidth;
+        const h = phoneEl.clientHeight;
+        canvas.width = Math.max(1, Math.floor(w * window.devicePixelRatio));
+        canvas.height = Math.max(1, Math.floor(h * window.devicePixelRatio));
+        ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+      }
+
+      function launchConfetti(count) {
+        count = count || 80;
+        resizeCanvas();
+        const w = phoneEl.clientWidth;
+        const h = phoneEl.clientHeight;
+        const colors = ["#FFB020", "#2EE6A8", "#FFFFFF", "#FFD166", "#7B61FF"];
+
+        for (let i = 0; i < count; i++) {
+          confettiParticles.push({
+            x: w * 0.5 + (Math.random() - 0.5) * 120,
+            y: h * 0.34 + (Math.random() - 0.5) * 40,
+            vx: (Math.random() - 0.5) * 7,
+            vy: -Math.random() * 7 - 2.5,
+            size: Math.random() * 6 + 3,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.2,
+            life: 1
+          });
+        }
+
+        if (!confettiAnimId) {
+          tickConfetti();
+        }
+      }
+
+      function tickConfetti() {
+        const w = phoneEl.clientWidth;
+        const h = phoneEl.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        for (let i = confettiParticles.length - 1; i >= 0; i--) {
+          const p = confettiParticles[i];
+          p.vy += 0.18;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vRot;
+          p.life -= 0.01;
+
+          if (p.y > h + 20 || p.life <= 0) {
+            confettiParticles.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          ctx.restore();
+        }
+
+        if (confettiParticles.length > 0) {
+          confettiAnimId = requestAnimationFrame(tickConfetti);
+        } else {
+          confettiAnimId = null;
+          ctx.clearRect(0, 0, w, h);
+        }
+      }
+
+      // ---- Обработчики ----
+      document.getElementById("createDreamBtn").onclick = function () {
+        const titleInput = document.getElementById("newDreamTitle");
+        const targetInput = document.getElementById("newDreamTarget");
+        const title = titleInput.value.trim();
+        const target = Math.floor(Number(targetInput.value));
+
+        if (!title) {
+          showToast("Напиши название мечты");
+          return;
+        }
+        if (!Number.isFinite(target) || target < 100) {
+          showToast("Цель должна быть от 100 ₽");
+          return;
+        }
+
+        const newDream = {
+          id: uid(),
+          title: title,
+          emoji: selectedEmoji,
+          targetAmount: target,
+          currentAmount: 0,
+          status: "active",
+          emittedMilestones: [],
+          createdAt: Date.now()
+        };
+
+        state.dreams.push(newDream);
+        state.activeDreamId = newDream.id;
+        saveState();
+
+        titleInput.value = "";
+        targetInput.value = "";
+        closeModal("newDreamModal");
+        renderAll();
+        showToast("Мечта «" + title + "» создана!", true);
+        haptic(20);
+      };
+
+      document.querySelectorAll(".emoji-pick").forEach(function (btn) {
+        btn.onclick = function () {
+          document.querySelectorAll(".emoji-pick").forEach(function (b) {
+            b.classList.remove("selected");
+          });
+          btn.classList.add("selected");
+          selectedEmoji = btn.dataset.emoji;
+        };
+      });
+
+      document.querySelectorAll(".chip-btn").forEach(function (btn) {
+        btn.onclick = function () {
+          addDeposit(Number(btn.dataset.amount), "Быстрый депозит");
+        };
+      });
+
+      const customInput = document.getElementById("customAmountInput");
+      const addCustomBtn = document.getElementById("addCustomBtn");
+
+      addCustomBtn.onclick = function () {
+        const val = Number(customInput.value);
+        if (!val || val <= 0) {
+          showToast("Введи сумму больше 0 ₽");
+          return;
+        }
+        addDeposit(val, "Свой депозит");
+        customInput.value = "";
+      };
+
+      customInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addCustomBtn.click();
+        }
+      });
+
+      friendCoinBtn.onclick = useFriendCoin;
+
+      document.getElementById("buyNowBtn").onclick = function () {
+        const dream = getActiveDream();
+        if (!dream) return;
+        playMilestoneSound();
+        haptic([20, 30, 20]);
+        showToast("🛍 Партнёрская ссылка на «" + dream.title + "» активирована!", true);
+      };
+
+      document.getElementById("archiveDreamBtn").onclick = function () {
+        const dream = getActiveDream();
+        if (!dream) return;
+        dream.status = "completed";
+
+        const nextActive = state.dreams.find(function (d) {
+          return d.status === "active" && d.id !== dream.id;
+        });
+        state.activeDreamId = nextActive ? nextActive.id : null;
+
+        saveState();
+        renderAll();
+        showToast("Мечта перенесена в Зал исполненных желаний 🏆", true);
+        haptic(20);
+      };
+
+      hallBtn.onclick = function () {
+        hallList.innerHTML = "";
+        const completed = state.dreams.filter(function (d) {
+          return d.status === "completed";
         });
 
-        animate();
-    </script>
+        if (!completed.length) {
+          hallList.innerHTML =
+            '<div style="color:var(--muted);font-size:13px;text-align:center;padding:16px">' +
+            "Пока здесь пусто. Наполни банку до 100%, и мечта попадёт сюда!" +
+            "</div>";
+        } else {
+          completed.forEach(function (d) {
+            const row = document.createElement("div");
+            row.className = "hall-item";
+            row.innerHTML =
+              '<div>' +
+              '<div class="hall-item-title">' + d.emoji + " " + escapeHtml(d.title) + "</div>" +
+              '<div class="hall-item-sub">Накоплено: ' + formatRub(d.targetAmount) + "</div>" +
+              "</div>" +
+              '<span style="font-size:20px">🏆</span>';
+            hallList.appendChild(row);
+          });
+        }
+        openModal("hallModal");
+      };
+
+      soundBtn.onclick = function () {
+        soundEnabled = !soundEnabled;
+        state.soundEnabled = soundEnabled;
+        saveState();
+        soundBtn.textContent = soundEnabled ? "🔊" : "🔇";
+        showToast(soundEnabled ? "Звук включён" : "Звук выключен");
+      };
+
+      emptyCreateBtn.onclick = openNewDreamModal;
+
+      document.querySelectorAll(".modal-overlay").forEach(function (overlay) {
+        overlay.addEventListener("click", function (e) {
+          if (e.target === overlay) overlay.classList.remove("open");
+        });
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+
+      // ---- Старт ----
+      resizeCanvas();
+      renderAll();
+    })();
+  </script>
 </body>
 </html>
